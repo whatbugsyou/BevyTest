@@ -6,8 +6,12 @@ mod systems;
 use bevy::prelude::*;
 
 use constants::*;
-use resources::SpawnTimer;
-use systems::{bullet::{animate_fragments, bullet_tile_collision, move_bullets, spawn_bullets}, setup::setup, ui::*};
+use resources::{FireSettings, SpawnTimer};
+use systems::{
+    bullet::{animate_fragments, bullet_tile_collision, move_bullets, spawn_bullets},
+    setup::setup,
+    ui::*,
+};
 
 fn main() {
     App::new()
@@ -28,6 +32,7 @@ fn main() {
             SPAWN_INTERVAL,
             TimerMode::Repeating,
         )))
+        .insert_resource(FireSettings::default())
         .add_systems(Startup, setup)
         .add_systems(Update, sync_camera_with_window)
         .add_systems(
@@ -37,6 +42,8 @@ fn main() {
                 move_bullets,
                 bullet_tile_collision.after(move_bullets),
                 animate_fragments,
+                handle_setting_buttons,
+                update_setting_value_text.after(handle_setting_buttons),
                 update_stats_text,
             ),
         )

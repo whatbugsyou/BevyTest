@@ -10,6 +10,7 @@ pub fn spawn_bullets(
     mut materials: ResMut<Assets<ColorMaterial>>,
     time: Res<Time>,
     mut timer: ResMut<SpawnTimer>,
+    settings: Res<FireSettings>,
 ) {
     if !timer.0.tick(time.delta()).just_finished() {
         return;
@@ -20,23 +21,51 @@ pub fn spawn_bullets(
     // Base angle: diagonal from upper-left to lower-right = -45° in Bevy coords (Y-up)
     let base_angle: f32 = -std::f32::consts::FRAC_PI_4;
     let swing = SWING_AMP * (time.elapsed_secs() * SWING_FREQ * std::f32::consts::TAU).sin();
-    let dir = Vec2::from_angle(base_angle + swing);
+    let red_bullet_mat = materials.add(ColorMaterial::from(Color::srgb(1.0, 0.4, 0.4)));
+    let blue_bullet_mat = materials.add(ColorMaterial::from(Color::srgb(0.4, 0.4, 1.0)));
 
-    // Red fires from upper-left corner toward lower-right
-    commands.spawn((
-        Mesh2d(bullet_mesh.clone()),
-        MeshMaterial2d(materials.add(ColorMaterial::from(Color::srgb(1.0, 0.4, 0.4)))),
-        Transform::from_xyz(ARENA_MIN_X, ARENA_MAX_Y, 2.0),
-        Bullet { velocity: dir * BULLET_SPEED, team: Team::Red },
-    ));
+    let red_settings = settings.team_settings(Team::Red);
+    let blue_settings = settings.team_settings(Team::Blue);
+    let red_bullets_per_shot = red_settings.bullets_per_shot.max(1);
+    let blue_bullets_per_shot = blue_settings.bullets_per_shot.max(1);
+    let spread_half_angle = 0.32_f32;
+    for i in 0..red_bullets_per_shot {
+        let spread = if red_bullets_per_shot <= 1 {
+            0.0
+        } else {
+            let t = i as f32 / (red_bullets_per_shot - 1) as f32;
+            (t - 0.5) * 2.0 * spread_half_angle
+        };
+        let dir = Vec2::from_angle(base_angle + swing + spread);
+        commands.spawn((
+            Mesh2d(bullet_mesh.clone()),
+            MeshMaterial2d(red_bullet_mat.clone()),
+            Transform::from_xyz(ARENA_MIN_X, ARENA_MAX_Y, 2.0),
+            Bullet {
+                velocity: dir * red_settings.bullet_speed,
+                team: Team::Red,
+            },
+        ));
+    }
 
-    // Blue fires from lower-right corner toward upper-left
-    commands.spawn((
-        Mesh2d(bullet_mesh),
-        MeshMaterial2d(materials.add(ColorMaterial::from(Color::srgb(0.4, 0.4, 1.0)))),
-        Transform::from_xyz(ARENA_MAX_X, ARENA_MIN_Y, 2.0),
-        Bullet { velocity: -dir * BULLET_SPEED, team: Team::Blue },
-    ));
+    for i in 0..blue_bullets_per_shot {
+        let spread = if blue_bullets_per_shot <= 1 {
+            0.0
+        } else {
+            let t = i as f32 / (blue_bullets_per_shot - 1) as f32;
+            (t - 0.5) * 2.0 * spread_half_angle
+        };
+        let dir = Vec2::from_angle(base_angle + swing + spread);
+        commands.spawn((
+            Mesh2d(bullet_mesh.clone()),
+            MeshMaterial2d(blue_bullet_mat.clone()),
+            Transform::from_xyz(ARENA_MAX_X, ARENA_MIN_Y, 2.0),
+            Bullet {
+                velocity: -dir * blue_settings.bullet_speed,
+                team: Team::Blue,
+            },
+        ));
+    }
 }
 
 pub fn move_bullets(time: Res<Time>, mut query: Query<(&mut Bullet, &mut Transform)>) {
@@ -114,14 +143,11 @@ pub fn bullet_tile_collision(
                 let pos = tile_transform.translation;
 
                 for i in 0..FRAGMENT_COUNT {
-                    let angle =
-                        (i as f32 / FRAGMENT_COUNT as f32) * std::f32::consts::TAU;
+                    let angle = (i as f32 / FRAGMENT_COUNT as f32) * std::f32::consts::TAU;
                     let velocity = Vec2::from_angle(angle) * FRAGMENT_SPEED;
                     commands.spawn((
                         Mesh2d(frag_mesh.clone()),
-                        MeshMaterial2d(
-                            materials.add(ColorMaterial::from(frag_color)),
-                        ),
+                        MeshMaterial2d(materials.add(ColorMaterial::from(frag_color))),
                         Transform::from_xyz(pos.x, pos.y, 1.5),
                         TileFragment {
                             velocity,
