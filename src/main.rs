@@ -11,6 +11,10 @@ const HALF: f32 = ARENA_SIZE / 2.0;
 const BULLET_SPEED: f32 = 300.0;
 const BULLET_RADIUS: f32 = 5.0;
 const SPAWN_INTERVAL: f32 = 0.4;
+/// Half-amplitude of the directional swing in radians (±45°)
+const SWING_AMP: f32 = std::f32::consts::FRAC_PI_4;
+/// Swing oscillation frequency in Hz
+const SWING_FREQ: f32 = 0.6;
 
 fn main() {
     App::new()
@@ -144,7 +148,12 @@ fn spawn_bullets(
     }
 
     let bullet_mesh = meshes.add(Circle::new(BULLET_RADIUS));
-    let dir = Vec2::new(1.0, -1.0).normalize();
+
+    // Base angle: diagonal from upper-left to lower-right = -45° in Bevy coords (Y-up)
+    let base_angle: f32 = -std::f32::consts::FRAC_PI_4;
+    let swing = SWING_AMP * (time.elapsed_secs() * SWING_FREQ * std::f32::consts::TAU).sin();
+    let angle = base_angle + swing;
+    let dir = Vec2::new(angle.cos(), angle.sin());
 
     // Red fires from upper-left corner toward lower-right
     commands.spawn((
