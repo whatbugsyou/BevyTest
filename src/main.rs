@@ -10,7 +10,7 @@ const ARENA_SIZE: f32 = 600.0;
 const HALF: f32 = ARENA_SIZE / 2.0;
 const BULLET_SPEED: f32 = 300.0;
 const BULLET_RADIUS: f32 = 5.0;
-const SPAWN_INTERVAL: f32 = 0.4;
+const SPAWN_INTERVAL: f32 = 0.1;
 /// Half-amplitude of the directional swing in radians (±45°)
 const SWING_AMP: f32 = std::f32::consts::FRAC_PI_4;
 /// Swing oscillation frequency in Hz
